@@ -1,3 +1,9 @@
+# Run locally
+
+```bash
+DOCKER_BUILDKIT=1 docker compose up --build -d
+```
+
 # P-Stream
 
 [![P-Stream Image](.github/P-Stream.png)](https://p-stream.github.io/docs/)

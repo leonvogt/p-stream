@@ -1,24 +1,61 @@
 version: "3.8"
 
 services:
-  movieweb:
+  postgres:
+    image: postgres
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    networks:
+      - p-stream-network
+  p-stream:
+    image: ghcr.io/leonvogt/p-stream-backend:latest
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      CRYPTO_SECRET: ${CRYPTO_SECRET}
+      META_NAME: ${META_NAME}
+      TMDB_API_KEY: ${TMDB_API_KEY}
+      TRAKT_CLIENT_SECRET: ${TRAKT_CLIENT_SECRET}
+      TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID}
+    ports:
+      - "8080:80"
+    depends_on:
+      - postgres
+    networks:
+      - p-stream-network
+
+  p-stream-frontend:
     build:
       context: .
-      # args:
-      #   PWA_ENABLED: "false"
-      #   GA_ID: ""
-      #   APP_DOMAIN: ""
-      #   OPENSEARCH_ENABLED: "false"
-      #   TMDB_READ_API_KEY: ""
-      #   CORS_PROXY_URL: ""
-      #   DMCA_EMAIL: ""
-      #   NORMAL_ROUTER: "false"
-      #   BACKEND_URL: ""
-      #   HAS_ONBOARDING: "false"
-      #   ONBOARDING_CHROME_EXTENSION_INSTALL_LINK: ""
-      #   ONBOARDING_PROXY_INSTALL_LINK: ""
-      #   DISALLOWED_IDS: ""
-      #   CDN_REPLACEMENTS: ""
+      args:
+        TMDB_READ_API_KEY: ${VITE_TMDB_READ_API_KEY}
+        CORS_PROXY_URL: ${VITE_CORS_PROXY_URL}
+        BACKEND_URL: ${VITE_BACKEND_URL}
+        DMCA_EMAIL: "YourEmail"
+        PWA_ENABLED: "true"
+        APP_DOMAIN: ${VITE_APP_DOMAIN}
+        OPENSEARCH_ENABLED: ${VITE_OPENSEARCH_ENABLED}
+        GA_ID: ""
     ports:
-      - "80:80"
+      - "8081:80"
+    networks:
+      - p-stream-network
     restart: unless-stopped
+
+  p-stream-proxy:
+    build:
+      context: https://github.com/leonvogt/simple-proxy.git
+    ports:
+      - "3000:3000"
+    networks:
+      - p-stream-network
+    restart: unless-stopped
+
+networks:
+  p-stream-network:
+    driver: bridge
